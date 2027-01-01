@@ -1,6 +1,10 @@
 const { contextBridge, ipcRenderer } = require('electron')
 
+/* 新装/升级首次启动：主进程已删 guard.json，这里顺手告诉渲染层清 localStorage 里的守护配置 */
+const guardResetPending = process.argv.includes('--spellpal-guard-reset')
+
 contextBridge.exposeInMainWorld('spellpal', {
+  guardResetPending,
   minimize: () => ipcRenderer.send('win:minimize'),
   maximize: () => ipcRenderer.send('win:maximize'),
   close: () => ipcRenderer.send('win:close'),

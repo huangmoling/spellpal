@@ -51,6 +51,8 @@ export interface WindowApi {
   closeConfirmed: () => void
   /** 少儿守护：开启后窗口全屏，并屏蔽刷新/开发者工具快捷键 */
   setGuardMode?: (on: boolean) => void
+  /** 新装/升级后首次启动：渲染层需清掉 localStorage 里残留的守护配置 */
+  guardResetPending?: boolean
   /** 读一段离线语音 mp3（按 hash），越权或缺失返回 null */
   readVoice?: (hash: string) => Promise<Uint8Array | null>
   /** 外置语音包管理（下载、导入、状态） */

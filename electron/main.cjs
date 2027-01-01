@@ -42,6 +42,37 @@ const writeGuardFlag = (on) => {
   }
 }
 
+/* ---------- 安装/升级后的首次启动 ----------
+   安装包不会清 userData(%APPDATA%/SpellPal)，上一次留下的守护状态（guard.json +
+   localStorage）会让刚装完第一次打开就进守护模式。按版本号记一个标记文件：
+   标记缺失/版本变化 = 新装或升级 → 清掉守护状态，第一次打开是正常模式。 */
+let guardResetPending = false
+const installMarkFile = () => path.join(app.getPath('userData'), 'install.json')
+const resetGuardOnInstall = () => {
+  if (!app.isPackaged) return
+  const cur = app.getVersion()
+  let last = ''
+  try {
+    last = JSON.parse(fs.readFileSync(installMarkFile(), 'utf8')).version || ''
+  } catch {
+    /* 首次启动还没有标记 */
+  }
+  if (last === cur) return
+  try {
+    fs.unlinkSync(guardFile())
+  } catch {
+    /* 本来就没有 */
+  }
+  guardActive = false
+  guardResetPending = true
+  try {
+    fs.writeFileSync(installMarkFile(), JSON.stringify({ version: cur }))
+  } catch {
+    /* ignore */
+  }
+  log('guard reset on install ' + last + ' -> ' + cur)
+}
+
 /* ---------- 主题底色 ----------
    无边框窗口的 backgroundColor 要跟渲染进程一致，否则启动/滚动时闪一帧另一种底色。
    localStorage 主进程读不到，所以在切主题时顺手写一份到 userData。 */
@@ -81,6 +112,8 @@ function createWindow() {
       nodeIntegration: false,
       spellcheck: false,
       offscreen,
+      /* 新装/升级首次启动：通知渲染层清 localStorage 里的守护配置 */
+      additionalArguments: guardResetPending ? ['--spellpal-guard-reset'] : [],
     },
   })
 
@@ -449,6 +482,7 @@ let voicePack = null
 
 app.whenReady().then(() => {
   log('app ready')
+  resetGuardOnInstall()
   guardActive = readGuardFlag()
   log('guardActive=' + guardActive)
 

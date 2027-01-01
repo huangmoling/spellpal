@@ -291,6 +291,18 @@ const GUARD_PIN_KEY = 'spellpal:guard-pin'
 const GUARD_MIN_KEY = 'spellpal:guard-minutes'
 const GUARD_USE_KEY = 'spellpal:guard-usage'
 
+/* 新装/升级后首次启动：主进程通过启动参数告知清掉上次装机残留的守护配置，
+   不然后打开就进守护模式。必须在下面读 localStorage 之前执行。 */
+if (typeof window !== 'undefined' && window.spellpal?.guardResetPending) {
+  try {
+    for (const k of [GUARD_ON_KEY, GUARD_PIN_KEY, GUARD_MIN_KEY, GUARD_USE_KEY]) {
+      localStorage.removeItem(k)
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 const clampMinutes = (n: number) =>
   Math.min(GUARD_MAX_MINUTES, Math.max(GUARD_MIN_MINUTES, Math.round(n / 5) * 5))
 
